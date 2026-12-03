@@ -1,0 +1,302 @@
+/* ==================== FONTS ==================== */
+/* url() is relative to this file: reusable/css/ -> ../../dist/fonts/ */
+@font-face {
+  font-family: 'TitleFont';
+  src: url('../../dist/fonts/Montserrat-VariableFont_wght.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ==================== BASE ==================== */
+:root {
+  color-scheme: light only;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-alt: #f6f8fa;
+  --border: #dde2ea;
+  --border-light: #eaeef2;
+  --border-input: #d0d7de;
+  --border-strong: #c2cad7;
+  --text: #172033;
+  --muted: #64708a;
+  --muted-light: #8c959f;
+  --primary: #1e4e8c;
+  --primary-dark: #163d70;
+  --navy: #0f2a4d;
+  --navy-2: #1b4272;
+
+  /* Nexus-style controls */
+  --blue: #0969da;
+  --blue-hover: #0860c7;
+  --blue-active: #0757b0;
+  --control-height: 36px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --shadow-sm: 0 1px 2px rgba(31, 35, 40, .04);
+  --focus-ring: 0 0 0 3px rgba(9, 105, 218, .15);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+font-family: 'TitleFont', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  font-size: 15px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* ==================== LAYOUT ==================== */
+.container { width: 100%; padding: 0 40px; }
+main { flex: 1; width: 100%; }
+
+/* ==================== BUTTONS ==================== */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit; font-size: .875rem; font-weight: 500;
+  text-decoration: none;
+  transition: background .15s, border-color .15s;
+}
+.btn:hover { background: var(--bg); border-color: var(--muted); }
+.btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+.btn-work { background: #fff; border: 1px solid #4b5563; color: #172033; }
+.btn-work:hover { background: #f3f4f6; border-color: #374151; }
+
+/* ==================== NEXUS BUTTONS ==================== */
+.btn.nexus-btn-primary,
+.btn.nexus-btn-secondary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: var(--control-height); padding: 0 14px;
+  border-radius: var(--radius-md);
+  font-size: 13px; font-weight: 500; line-height: 1; cursor: pointer;
+}
+.btn.nexus-btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.btn.nexus-btn-primary:hover { background: var(--blue-hover); border-color: var(--blue-hover); }
+.btn.nexus-btn-primary:active { background: var(--blue-active); border-color: var(--blue-active); }
+.btn.nexus-btn-secondary { background: #fff; border-color: var(--border-input); color: var(--text); }
+.btn.nexus-btn-secondary:hover { background: #f3f4f6; border-color: #afb8c1; }
+.btn.nexus-btn-primary:focus-visible,
+.btn.nexus-btn-secondary:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.btn.nexus-btn-wide { min-width: 140px; padding: 0 22px; }
+
+/* ==================== FOOTER ==================== */
+footer { background: var(--surface); border-top: 1px solid var(--border); }
+.footer-inner {
+  padding-top: 16px; padding-bottom: 16px;
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+  color: var(--muted); font-size: .8rem;
+}
+
+/* ==================== TOP NAV ==================== */
+.topnav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(255, 255, 255, .88);
+  -webkit-backdrop-filter: saturate(180%) blur(10px);
+          backdrop-filter: saturate(180%) blur(10px);
+  border-top: 3px solid var(--primary);
+  box-shadow: 0 1px 0 var(--border), 0 4px 16px rgba(23, 32, 51, .05);
+}
+.topnav-inner {
+  min-height: 54px;
+  padding: 6px 35px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 16px;
+}
+.topnav-left { display: flex; align-items: center; gap: 18px; min-width: 0; }
+
+.topnav-back {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px 8px 10px;
+  border-radius: 999px;
+  background: #f1f4f9;
+  color: var(--text);
+  font-size: .85rem; font-weight: 500;
+  text-decoration: none;
+  transition: background .2s, color .2s;
+}
+.topnav-back svg {
+  width: 16px; height: 16px;
+  stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform .2s;
+}
+.topnav-back:hover { background: var(--primary); color: #fff; }
+.topnav-back:hover svg { transform: translateX(-3px); }
+.topnav-back:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.topnav-divider { width: 1px; height: 28px; background: var(--border); }
+.topnav-logo img { height: 48px; width: auto; display: block; }
+
+.topnav-title {
+  display: flex; align-items: center; gap: 10px;
+  font-size: .95rem; font-weight: 600;
+  letter-spacing: .14em; text-transform: uppercase;
+  color: var(--navy); white-space: nowrap;
+}
+.topnav-title::before {
+  content: "";
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 4px rgba(30, 78, 140, .12);
+}
+
+/* ==================== PAGE HEADER ==================== */
+.page-head { margin-bottom: 16px; }
+.page-title { margin: 0 0 2px; font-size: 18px; font-weight: 600; line-height: 26px; letter-spacing: -.01em; }
+.page-subtitle { margin: 0; color: var(--muted); font-size: 13px; line-height: 20px; }
+
+/* ==================== TOOLBAR ==================== */
+.nexus-toolbar {
+  display: flex; flex-wrap: wrap; align-items: flex-end;
+  gap: 8px; margin-bottom: 14px;
+}
+.nexus-field { display: flex; flex-direction: column; gap: 4px; }
+.nexus-field label { color: var(--muted); font-size: 11px; font-weight: 500; }
+.nexus-toolbar-count { margin-left: auto; padding-bottom: 9px; color: var(--muted); font-size: 12px; }
+
+/* ==================== FORMS ==================== */
+.nexus-form-control {
+  width: 100%; height: var(--control-height);
+  padding: 0 12px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+  font: inherit; font-size: 13px; line-height: 18px;
+}
+.nexus-form-control::placeholder { color: var(--muted-light); }
+.nexus-form-control:hover { border-color: var(--border-strong); }
+.nexus-form-control:focus { border-color: var(--blue); box-shadow: var(--focus-ring); outline: 0; }
+
+.nexus-search { position: relative; flex: 0 1 280px; min-width: 200px; }
+.nexus-field .nexus-search { flex: none; width: 260px; }
+.nexus-search svg {
+  position: absolute; top: 50%; left: 12px; transform: translateY(-50%);
+  width: 14px; height: 14px; pointer-events: none;
+  stroke: var(--muted-light); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.nexus-search:focus-within svg { stroke: var(--blue); }
+.nexus-search .nexus-form-control { padding-left: 36px; }
+
+/* ==================== CARDS ==================== */
+.nexus-card {
+  overflow: hidden; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ==================== TABLE ==================== */
+.nexus-table-scroll { height: calc(100vh - var(--table-offset, 260px)); min-height: 320px; overflow: auto; }
+.nexus-table { width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+.nexus-table thead th {
+  position: sticky; top: 0; z-index: 1;
+  padding: 10px 16px; background: var(--surface-alt);
+  border-bottom: 1px solid var(--border-input);
+  color: var(--muted); font-size: 11px; font-weight: 600;
+  letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; text-align: left;
+}
+.nexus-table tbody td { padding: 11px 16px; border-bottom: 1px solid var(--border-light); white-space: nowrap; }
+.nexus-table tbody tr:hover { background: var(--surface-alt); }
+.nexus-state { padding: 18px; color: var(--muted); font-size: 12px; text-align: center; }
+/* ==================== PAGE FIT ==================== */
+/* Page fills the viewport; only the table scrolls */
+body.page-fit { height: 100vh; }
+body.page-fit main { display: flex; flex-direction: column; min-height: 0; padding-bottom: 24px; }
+.page-fit .nexus-card { flex: 1; min-height: 240px; display: flex; flex-direction: column; }
+.page-fit .nexus-table-scroll { flex: 1; height: auto; min-height: 0; }
+
+/* ==================== RESPONSIVE ==================== */
+@media (max-width: 700px) {
+  .container { padding: 0 16px; }
+
+  /* top nav */
+  .topnav-inner { padding: 6px 16px; }
+  .topnav-title { font-size: .8rem; letter-spacing: .1em; white-space: normal; text-align: right; }
+  .topnav-logo, .topnav-divider { display: none; }
+
+  /* toolbar */
+  .nexus-field { flex: 1 1 100%; }
+  .nexus-field .nexus-search { width: 100%; }
+  .nexus-toolbar .btn { flex: 1; }
+  .nexus-toolbar-count { margin-left: 0; padding-bottom: 0; }
+}  
+
+.scroll-sentinel { min-height: 1px; text-align: center; font-size: 12px; color: var(--muted); }
+.scroll-sentinel:not(:empty) { padding: 12px; }
+.insp-msg { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+.insp-msg:empty { display: none; }
+.insp-msg.is-error { color: #cf222e; }
+
+.nexus-table .insp-input { width: 110px; height: 30px; }
+
+.nexus-table tr.is-saved { animation: inspSaved 1s ease-out; }
+@keyframes inspSaved {
+  from { background: rgba(9, 105, 218, .14); }
+  to   { background: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nexus-table tr.is-saved { animation: none; }
+}
+
+.insp-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(9, 105, 218, .25);
+  background: rgba(9, 105, 218, .1);
+  color: #0969da;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.footer-dim { color: rgb(194, 194, 194); }
+/* main.css makes .nexus-field flex: 1 1 100% on mobile (for the toolbar);
+   inside the column-flex modal body that stretches it vertically */
+.parts-modal .nexus-field { flex: none; }
+.manual-modal .nexus-field { flex: none; }
+.topnav-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.topnav-tab svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+  /* ==================== PROGRESS ==================== */
+   /* ==================== PROGRESS ==================== */
+  .prog {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .prog-label { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+  .prog-pct { font-size: 13px; }
+  .prog.is-done .prog-pct {
+    border-color: rgba(26, 127, 55, .3);
+    background: rgba(26, 127, 55, .1);
+    color: #1a7f37;
+  }
