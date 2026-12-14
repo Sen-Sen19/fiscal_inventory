@@ -49,13 +49,28 @@ if (!in_array($type, ['Initial', 'Final'], true)
     fail(400, 'Invalid request');
 }
 
-// 1. Duplicate rule (same idea as save_parts.php): same part code + section + location.
+// Sub PC no.: required (1 to 20) for Final, always empty for Initial.
+$subPc = null;
+
+if ($type === 'Final') {
+    $raw = $body['sub_pc'] ?? null;
+
+    if (!is_numeric($raw) || (int) $raw != $raw || (int) $raw < 1 || (int) $raw > 20) {
+        fail(400, 'Sub PC no. is required (1 to 20)');
+    }
+
+    $subPc = (int) $raw;
+}
+
+// 1. Duplicate rule: same part code + section + location + type (+ sub PC for Final).
 //    LTRIM/RTRIM so older rows saved with padded text still match.
+//    ISNULL(..., 0) so Initial rows (NULL) compare equal to each other.
 $stmt = run($conn_sen,
     "SELECT COUNT(*) AS cnt
      FROM [inventory_db].[dbo].[initial_final]
-     WHERE LTRIM(RTRIM([partcode])) = ? AND [section] = ? AND [location] = ?",
-    [$partscode, $section, $location]
+     WHERE LTRIM(RTRIM([partcode])) = ? AND [section] = ? AND [location] = ?
+       AND [type] = ? AND ISNULL([sub_pc], 0) = ?",
+    [$partscode, $section, $location, $type, $subPc ?? 0]
 );
 $dup = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC);
 
@@ -98,8 +113,8 @@ $rec = [
 run($conn_sen,
     "INSERT INTO [inventory_db].[dbo].[initial_final]
         ([id], [partcode], [partname], [scan_date_time], [location], [quantity], [kanban_number],
-         [kanban_type], [section], [kanban_line_no], [type], [verified_qty], [ip_address], [kanban_qr])
-     VALUES (?, ?, ?, GETDATE(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+         [kanban_type], [section], [kanban_line_no], [type], [verified_qty], [ip_address], [kanban_qr], [sub_pc])
+     VALUES (?, ?, ?, GETDATE(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     [
         $rec['id'],
         $rec['partcode'],
@@ -114,17 +129,19 @@ run($conn_sen,
         $rec['quantity'],
         $_SERVER['REMOTE_ADDR'] ?? '',
         $rec['kanban_qr'],
+        $subPc,
     ]
 );
 
 echo json_encode([
     'found' => true,
     'item'  => [
-        // kanban_qr/section/location identify the saved row for later updates (update_parts.php)
+        // kanban_qr/section/location/sub_pc identify the saved row for later updates (update_parts.php)
         'id'            => $rec['id'],
         'kanban_qr'     => trim((string) $rec['kanban_qr']),
         'section'       => $section,
         'location'      => $location,
+        'sub_pc'        => $subPc,
         'kanban_number' => $rec['kanban_number'],
         'partscode'     => $rec['partcode'],
         'partsname'     => $rec['partname'],

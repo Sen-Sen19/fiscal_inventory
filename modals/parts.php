@@ -1,5 +1,6 @@
 <?php
 $lineType = stripos($pageTitle ?? '', 'final') !== false ? 'Final' : 'Initial';
+$isFinal  = $lineType === 'Final';
 ?>
 
 <style>
@@ -96,6 +97,9 @@ $lineType = stripos($pageTitle ?? '', 'final') !== false ? 'Final' : 'Initial';
     flex-shrink: 0;
   }
 
+  /* Final adds the Sub PC no. field */
+  .parts-modal-fields.has-subpc { grid-template-columns: 1fr 1fr 1fr; }
+
   /* scan field: reuse .nexus-search but let it fill the row */
   .parts-modal .nexus-search { flex: none; width: 100%; min-width: 0; }
 
@@ -190,7 +194,8 @@ $lineType = stripos($pageTitle ?? '', 'final') !== false ? 'Final' : 'Initial';
       max-height: 95vh;
     }
 
-    .parts-modal-fields { grid-template-columns: 1fr; }
+    .parts-modal-fields,
+    .parts-modal-fields.has-subpc { grid-template-columns: 1fr; }
 
     .parts-modal-header,
     .parts-modal-body,
@@ -225,8 +230,8 @@ $lineType = stripos($pageTitle ?? '', 'final') !== false ? 'Final' : 'Initial';
     <!-- BODY -->
     <div class="parts-modal-body">
 
-      <!-- SECTION AND LOCATION -->
-      <div class="parts-modal-fields">
+      <!-- SECTION, LOCATION AND SUB PC (Final only) -->
+      <div class="parts-modal-fields<?= $isFinal ? ' has-subpc' : '' ?>">
 
         <div class="nexus-field">
           <label for="modalSection">Section</label>
@@ -241,6 +246,18 @@ $lineType = stripos($pageTitle ?? '', 'final') !== false ? 'Final' : 'Initial';
             <option value="">Choose Location...</option>
           </select>
         </div>
+
+        <?php if ($isFinal): ?>
+        <div class="nexus-field">
+          <label for="modalSubPc">Sub PC no.</label>
+          <select id="modalSubPc" class="nexus-form-control" required>
+            <option value="">Choose Sub PC...</option>
+            <?php for ($i = 1; $i <= 20; $i++): ?>
+              <option value="<?= $i ?>"><?= $i ?></option>
+            <?php endfor; ?>
+          </select>
+        </div>
+        <?php endif; ?>
 
       </div>
 
@@ -282,17 +299,18 @@ $lineType = stripos($pageTitle ?? '', 'final') !== false ? 'Final' : 'Initial';
               <thead>
                 <tr>
                   <th>Kanban No.</th>
+                  <?php if ($isFinal): ?><th>Sub PC</th><?php endif; ?>
                   <th>Part Code</th>
                   <th>Part Name</th>
                   <th>Length</th>
-                  <th>Physical Count</th>
+                  <th>Kanban Count</th>
                   <th>Verified Count</th>
                 </tr>
               </thead>
 
               <tbody id="partsInventoryBody">
                 <tr>
-                  <td colspan="6">
+                  <td colspan="<?= $isFinal ? 7 : 6 ?>">
                     <div class="nexus-state">Scan a QR code to add inventory records.</div>
                   </td>
                 </tr>
@@ -338,8 +356,11 @@ $lineType = stripos($pageTitle ?? '', 'final') !== false ? 'Final' : 'Initial';
 
   const modalSection = document.getElementById('modalSection');
   const modalLocation = document.getElementById('modalLocation');
+  const modalSubPc = document.getElementById('modalSubPc'); // only exists on the Final page
 
   const qrInput = document.getElementById('partsQrScan');
+
+  const isFinal = modal.dataset.type === 'Final';
 
   let lineRows = [];
 
@@ -401,11 +422,6 @@ function openModal() {
   closeBtn.addEventListener('click', closeModal);
   cancelBtn.addEventListener('click', closeModal);
 
-//  modal.addEventListener('click', function (event) {
-//     if (event.target === modal) {
-//       closeModal();
-//     }
-//   });
 modal.addEventListener('click', function (event) {
   if (event.target === modal) {
     bounceModal();
@@ -503,8 +519,8 @@ modal.addEventListener('click', function (event) {
       verified,
       lengthInput,
       saved: {
-        verified: item.verified_qty === null ? null : Number(item.verified_qty),
-        length: item.length === null ? null : Number(item.length)
+        verified: item.verified_qty == null ? null : Number(item.verified_qty),
+        length: item.length == null ? null : Number(item.length)
       }
     });
 
@@ -512,8 +528,9 @@ modal.addEventListener('click', function (event) {
     verified.addEventListener('change', () => updateRecord(tr));
     lengthInput.addEventListener('change', () => updateRecord(tr));
 
+    tr.append(makeCell(item.kanban_number));
+    if (isFinal) tr.append(makeCell(item.sub_pc)); // Sub PC: Final only
     tr.append(
-      makeCell(item.kanban_number),
       makeCell(item.partscode),
       makeCell(item.partsname),
       lengthCell,                  // Length: editable, empty = None
@@ -562,9 +579,11 @@ modal.addEventListener('click', function (event) {
 
     try {
       const { res, data } = await postJson(modal.dataset.updateEndpoint, {
+        type: modal.dataset.type,
         kanban_qr: item.kanban_qr,
         section: item.section,
         location: item.location,
+        sub_pc: item.sub_pc ?? null,   // identifies the row for Final
         verified_qty: verifiedQty,
         length
       });
@@ -584,14 +603,21 @@ modal.addEventListener('click', function (event) {
  async function handleScan(qr) {
   const section  = modalSection.value;
   const location = modalLocation.value;
+  const subPc    = isFinal ? Number(modalSubPc.value) : null;
 
   if (!section || !location) {
     setScanMsg('Choose a section and location before scanning.', true);
     return;
   }
 
-  // same rule as the server: QR + section + location
-  const key = [section, location, qr].join('|');
+  if (isFinal && !(Number.isInteger(subPc) && subPc >= 1 && subPc <= 20)) {
+    setScanMsg('Choose a Sub PC no. (1 to 20) before scanning.', true);
+    modalSubPc.focus();
+    return;
+  }
+
+  // same rule as the server: QR + section + location (+ sub PC for Final)
+  const key = [section, location, subPc ?? '', qr].join('|');
 
   if (records.has(key)) {
     const existing = records.get(key);
@@ -607,6 +633,7 @@ modal.addEventListener('click', function (event) {
       type: modal.dataset.type,
       section,
       location,
+      sub_pc: subPc,
       qr
     });
 
@@ -624,7 +651,7 @@ modal.addEventListener('click', function (event) {
       return;
     }
 
-    records.set(key, addRecord(data.item));
+    records.set(key, addRecord({ ...data.item, sub_pc: subPc }));
     setScanMsg('Saved ' + data.item.partscode + '.', false);
   } catch (err) {
     console.error('Scan save failed:', err);

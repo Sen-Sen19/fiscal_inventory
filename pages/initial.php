@@ -13,7 +13,7 @@ $footerSystem = 'Initial Inventory';
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= htmlspecialchars($pageTitle) ?> | Furukawa Automotive Systems Lima Philippines, Inc.</title>
-<link rel="icon" href="../dist/img/logo.png">
+<link rel="icon" href="../dist/img/acc_inventory.png">
 <link rel="stylesheet" href="../reusable/css/main.css">
 <style>
   /* ==================== LAYOUT ==================== */
@@ -76,6 +76,12 @@ $footerSystem = 'Initial Inventory';
       </svg>
       Add
     </button>
+        <button type="button" class="btn nexus-btn-primary nexus-btn-wide" id="btnExport">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>
+      </svg>
+      Export
+    </button>
 
     <span class="nexus-toolbar-count" id="inspCount"></span>
   </form>
@@ -98,7 +104,7 @@ $footerSystem = 'Initial Inventory';
             <th>Part Code</th>
             <th>Part Name</th>
             <th>Length</th>
-            <th>Physical Count</th>
+            <th>Kanban Count</th>
             <th>Verified Count</th>
             <th>Kanban No.</th>
           </tr>
@@ -428,7 +434,42 @@ $footerSystem = 'Initial Inventory';
     e.preventDefault();
     search();
   });
+  // ---------- export to CSV ----------
+  // Uses the filters from the last Search click, so the file matches the table.
+  const btnExport = document.getElementById('btnExport');
+  const exportEndpoint = '<?= htmlspecialchars($navBase) ?>api/user/export_parts.php';
 
+  btnExport.addEventListener('click', async function () {
+    if (!filters) {
+      setMsg('Press Search first, then Export.', true);
+      return;
+    }
+
+    btnExport.disabled = true;
+    setMsg('Preparing CSV...');
+
+    try {
+      const res = await fetch(`${exportEndpoint}?${new URLSearchParams(filters)}`);
+      if (!res.ok) throw new Error(res.status);
+
+      const blob = await res.blob();
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = type.toLowerCase() + '_inventory_' + stamp + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+
+      setMsg('CSV downloaded.', false);
+    } catch (err) {
+      console.error('Export failed:', err);
+      setMsg('Export failed. Please try again.', true);
+    } finally {
+      btnExport.disabled = false;
+    }
+  });
   // Refresh after the modal closes so new scans appear at the top.
   // Only if a search was already done, so the empty page stays empty.
   ['closePartsModal', 'closePartsModalFooter'].forEach(id => {

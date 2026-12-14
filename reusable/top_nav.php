@@ -57,7 +57,6 @@ $isLoggedIn = !empty($_SESSION['user']);
     .topnav-tabs  { padding: 0 16px; }
   }
 </style>
-
 <header class="topnav">
   <div class="topnav-inner">
 
@@ -73,12 +72,14 @@ $isLoggedIn = !empty($_SESSION['user']);
       <a class="topnav-logo" href="<?= htmlspecialchars($navBase) ?>index.php">
         <img src="<?= htmlspecialchars($navBase) ?>dist/img/FAS.png" alt="Furukawa Automotive Systems Lima Philippines, Inc.">
       </a>
-      <span class="topnav-divider"></span>
-      <div class="topnav-title"><?= htmlspecialchars($pageTitle) ?></div>
     </div>
 
-    <?php if ($isLoggedIn): ?>
-      <div class="topnav-right">
+    <div class="topnav-right">
+      <div class="topnav-title"><?= htmlspecialchars($pageTitle) ?></div>
+
+      <?php if ($isLoggedIn): ?>
+        <span class="topnav-divider"></span>
+
         <div class="topnav-user">
           <span class="who"><?= htmlspecialchars($navName) ?></span>
           <?php if ($navMeta !== ''): ?>
@@ -90,8 +91,8 @@ $isLoggedIn = !empty($_SESSION['user']);
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
           Logout
         </a>
-      </div>
-    <?php endif; ?>
+      <?php endif; ?>
+    </div>
 
   </div>
 

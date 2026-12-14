@@ -10,6 +10,7 @@ $companyName = 'Furukawa Automotive Systems Lima Philippines, Inc.';
 $systemLogo  = 'dist/img/acc_inventory.png';
 $companyLogo = 'dist/img/FAS.png';
 $workInstructionUrl = 'work_instruction.php';
+$dashboardUrl = 'dashboard.php';
 $loginUrl    = 'login.php';
 
 // Modules
@@ -252,6 +253,10 @@ h1 { font-family: 'TitleFont', 'Poppins', 'Segoe UI', sans-serif; font-size: 2.4
   <a class="btn btn-work" href="<?= htmlspecialchars($workInstructionUrl) ?>">
     <svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>
     Work Instruction
+  </a>
+  <a class="btn btn-work" href="<?= htmlspecialchars($dashboardUrl) ?>">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+    Dashboard
   </a>
   <a class="btn btn-primary" href="<?= htmlspecialchars($loginUrl) ?>">
     <svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>

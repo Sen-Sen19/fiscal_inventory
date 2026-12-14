@@ -11,7 +11,7 @@ $pageTitle = 'Data Deletion';
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Data Deletion | Furukawa Automotive Systems Lima Philippines, Inc.</title>
-<link rel="icon" href="../../../dist/img/logo.png">
+<link rel="icon" href="../../../dist/img/acc_inventory.png">
 <link rel="stylesheet" href="../../../reusable/css/main.css">
 <style>
   main { padding: 28px 40px 56px; }

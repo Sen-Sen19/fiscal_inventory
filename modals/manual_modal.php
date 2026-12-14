@@ -85,12 +85,20 @@
     overflow-y: auto;
   }
 
-.manual-modal-fields {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr 180px;
-  gap: 12px;
-  flex-shrink: 0;
-}
+  .manual-modal-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 180px;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  /* Final adds the Sub PC no. field, so one more column */
+  .manual-modal-fields.has-subpc {
+    grid-template-columns: 1fr 1fr 1fr 1fr 180px;
+  }
+
+  .manual-modal-fields [hidden] { display: none; }
+
   /* part code field: reuse .nexus-search but let it fill the row */
   .manual-modal .nexus-search { flex: none; width: 100%; min-width: 0; }
 
@@ -126,7 +134,7 @@
 
   /* main.css gives .nexus-table-scroll a viewport-based height; fill the card instead */
   .manual-table-card .nexus-table-scroll { flex: 1; height: auto; min-height: 0; }
-  .manual-table-card .nexus-table { min-width: 900px; }
+  .manual-table-card .nexus-table { min-width: 960px; }
 
   /* ==================== FOOTER ==================== */
   .manual-modal-footer {
@@ -195,7 +203,8 @@
       max-height: 95vh;
     }
 
-    .manual-modal-fields { grid-template-columns: 1fr; }
+    .manual-modal-fields,
+    .manual-modal-fields.has-subpc { grid-template-columns: 1fr; }
 
     .manual-modal-header,
     .manual-modal-body,
@@ -229,45 +238,55 @@
     <!-- BODY -->
     <div class="manual-modal-body">
 
-      <!-- TYPE, SECTION AND LOCATION -->
-      <!-- TYPE, SECTION, LOCATION AND PART CODE -->
-<div class="manual-modal-fields">
+      <!-- TYPE, SECTION, LOCATION, SUB PC (Final only) AND PART CODE -->
+      <div class="manual-modal-fields" id="manualFields">
 
-  <div class="nexus-field">
-    <label for="manualType">Type</label>
-    <select id="manualType" class="nexus-form-control">
-  <option value="">Choose Type...</option>
-  <option value="Initial">Initial</option>
-  <option value="Final">Final</option>
-</select>
-  </div>
+        <div class="nexus-field">
+          <label for="manualType">Type</label>
+          <select id="manualType" class="nexus-form-control">
+            <option value="">Choose Type...</option>
+            <option value="Initial">Initial</option>
+            <option value="Final">Final</option>
+          </select>
+        </div>
 
-  <div class="nexus-field">
-    <label for="manualSection">Section</label>
-    <select id="manualSection" class="nexus-form-control">
-      <option value="">Choose Section...</option>
-    </select>
-  </div>
+        <div class="nexus-field">
+          <label for="manualSection">Section</label>
+          <select id="manualSection" class="nexus-form-control">
+            <option value="">Choose Section...</option>
+          </select>
+        </div>
 
-  <div class="nexus-field">
-    <label for="manualLocation">Location</label>
-    <select id="manualLocation" class="nexus-form-control">
-      <option value="">Choose Location...</option>
-    </select>
-  </div>
+        <div class="nexus-field">
+          <label for="manualLocation">Location</label>
+          <select id="manualLocation" class="nexus-form-control">
+            <option value="">Choose Location...</option>
+          </select>
+        </div>
 
-  <div class="nexus-field">
-    <label for="manualPartCode">Parts code</label>
-    <input type="text"
-           id="manualPartCode"
-           class="nexus-form-control"
-           placeholder="Parts code"
-           autocomplete="off">
-  </div>
+        <!-- Final only: required, 1 to 20 -->
+        <div class="nexus-field" id="manualSubPcField" hidden>
+          <label for="manualSubPc">Sub PC no.</label>
+          <select id="manualSubPc" class="nexus-form-control" required>
+            <option value="">Choose Sub PC...</option>
+            <?php for ($i = 1; $i <= 20; $i++): ?>
+              <option value="<?= $i ?>"><?= $i ?></option>
+            <?php endfor; ?>
+          </select>
+        </div>
 
-</div>
+        <div class="nexus-field">
+          <label for="manualPartCode">Parts code</label>
+          <input type="text"
+                 id="manualPartCode"
+                 class="nexus-form-control"
+                 placeholder="Parts code"
+                 autocomplete="off">
+        </div>
 
-<p class="manual-msg" id="manualMsg" role="status" aria-live="polite"></p>
+      </div>
+
+      <p class="manual-msg" id="manualMsg" role="status" aria-live="polite"></p>
 
       <!-- INVENTORY TABLE -->
       <div class="manual-table-section">
@@ -281,6 +300,7 @@
               <thead>
                 <tr>
                   <th>Kanban No.</th>
+                  <th>Sub PC</th>
                   <th>Part Code</th>
                   <th>Part Name</th>
                   <th>Length</th>
@@ -291,7 +311,7 @@
 
               <tbody id="manualInventoryBody">
                 <tr>
-                  <td colspan="6">
+                  <td colspan="7">
                     <div class="nexus-state">Enter a parts code to add inventory records.</div>
                   </td>
                 </tr>
@@ -332,28 +352,42 @@
   const closeBtn  = document.getElementById('closeManualModal');
   const cancelBtn = document.getElementById('closeManualModalFooter');
 
+  const fieldsEl      = document.getElementById('manualFields');
   const modalType     = document.getElementById('manualType');
   const modalSection  = document.getElementById('manualSection');
   const modalLocation = document.getElementById('manualLocation');
+  const subPcField    = document.getElementById('manualSubPcField');
+  const modalSubPc    = document.getElementById('manualSubPc');
   const partInput     = document.getElementById('manualPartCode');
 
   const { endpoint, saveEndpoint, updateEndpoint } = modal.dataset;
 
   let lineRows = [];
 
-  // ==================== TYPE / SECTION / LOCATION ====================
+  // ==================== TYPE / SECTION / LOCATION / SUB PC ====================
   function fillSelect(select, values, placeholder) {
     select.innerHTML = '';
     select.add(new Option(placeholder, ''));
     values.forEach(v => select.add(new Option(v, v)));
   }
 
-function renderSections() {
-  const sections = [...new Set(lineRows.map(r => r.section))];
-  fillSelect(modalSection, sections, 'Choose Section...');
-  modalSection.disabled = !modalType.value;
-  renderLocations();
-}
+  const isFinal = () => modalType.value === 'Final';
+
+  // Sub PC no. only exists for Final
+  function toggleSubPc() {
+    const show = isFinal();
+    subPcField.hidden = !show;
+    fieldsEl.classList.toggle('has-subpc', show);
+    if (!show) modalSubPc.value = '';
+  }
+
+  function renderSections() {
+    const sections = [...new Set(lineRows.map(r => r.section))];
+    fillSelect(modalSection, sections, 'Choose Section...');
+    modalSection.disabled = !modalType.value;
+    renderLocations();
+  }
+
   function renderLocations() {
     const section = modalSection.value;
     const locations = lineRows
@@ -364,29 +398,32 @@ function renderSections() {
     modalLocation.disabled = !section;
   }
 
-async function loadLineOptions() {
-  if (!modalType.value) {
-    lineRows = [];
-    renderSections();
-    return;
-  }
+  async function loadLineOptions() {
+    if (!modalType.value) {
+      lineRows = [];
+      renderSections();
+      return;
+    }
 
-  try {
-    const res = await fetch(`${endpoint}?type=${encodeURIComponent(modalType.value)}`);
-    if (!res.ok) throw new Error(res.status);
-    lineRows = await res.json();
-  } catch (err) {
-    console.error('Failed to load sections/locations:', err);
-    lineRows = [];
+    try {
+      const res = await fetch(`${endpoint}?type=${encodeURIComponent(modalType.value)}`);
+      if (!res.ok) throw new Error(res.status);
+      lineRows = await res.json();
+    } catch (err) {
+      console.error('Failed to load sections/locations:', err);
+      lineRows = [];
+    }
+    renderSections();
   }
-  renderSections();
-}
 
   modalType.addEventListener('change', function () {
     setMsg('');
+    toggleSubPc();
     loadLineOptions();
   });
   modalSection.addEventListener('change', renderLocations);
+
+  toggleSubPc();
 
   // ==================== OPEN / CLOSE ====================
   function openModal() {
@@ -424,7 +461,7 @@ async function loadLineOptions() {
   const msgEl     = document.getElementById('manualMsg');
   const tableBody = document.getElementById('manualInventoryBody');
 
-  // type|section|location|partscode -> its <tr> (null while being saved).
+  // type|section|location|subpc|partscode -> its <tr> (null while being saved).
   // Tracking in-flight entries too means a double Enter never double-saves.
   const records = new Map();
 
@@ -516,6 +553,7 @@ async function loadLineOptions() {
 
     tr.append(
       makeCell(item.kanban_number),
+      makeCell(item.sub_pc),       // Sub PC: Final only, blank for Initial
       makeCell(item.partscode),
       makeCell(item.partsname),
       lengthCell,                  // Length: editable, empty = None
@@ -569,6 +607,7 @@ async function loadLineOptions() {
         kanban_qr: item.kanban_qr,
         section: item.section,
         location: item.location,
+        sub_pc: item.sub_pc ?? null,   // identifies the row for Final
         verified_qty: verifiedQty,
         length
       });
@@ -585,19 +624,26 @@ async function loadLineOptions() {
     }
   }
 
-  // Expected response: { found: true, item: { id, partscode, partsname, kanban_number, quantity, kanban_qr } }
-async function handleEntry(partscode) {
-  const type     = modalType.value;
-  const section  = modalSection.value;
-  const location = modalLocation.value;
+  // Expected response: { found: true, item: { id, partscode, partsname, kanban_number, quantity, kanban_qr, sub_pc } }
+  async function handleEntry(partscode) {
+    const type     = modalType.value;
+    const section  = modalSection.value;
+    const location = modalLocation.value;
+    const subPc    = isFinal() ? Number(modalSubPc.value) : null;
 
-  if (!type || !section || !location) {
-    setMsg('Choose a type, section and location before adding.', true);
-    return;
-  }
+    if (!type || !section || !location) {
+      setMsg('Choose a type, section and location before adding.', true);
+      return;
+    }
 
-    // same rule as the server: type + section + location + part code
-    const key = [type, section, location, partscode].join('|');
+    if (isFinal() && !(Number.isInteger(subPc) && subPc >= 1 && subPc <= 20)) {
+      setMsg('Choose a Sub PC no. (1 to 20) before adding.', true);
+      modalSubPc.focus();
+      return;
+    }
+
+    // same rule as the server: type + section + location + sub pc + part code
+    const key = [type, section, location, subPc ?? '', partscode].join('|');
 
     if (records.has(key)) {
       const existing = records.get(key);
@@ -609,7 +655,9 @@ async function handleEntry(partscode) {
     records.set(key, null);
 
     try {
-      const { res, data } = await postJson(saveEndpoint, { type, section, location, partscode });
+      const { res, data } = await postJson(saveEndpoint, {
+        type, section, location, sub_pc: subPc, partscode
+      });
 
       if (res.status === 409) {
         records.delete(key);
@@ -626,7 +674,7 @@ async function handleEntry(partscode) {
       }
 
       // the row keeps the parameters it was saved with, even if the selects change later
-      records.set(key, addRecord({ type, section, location, ...data.item }));
+      records.set(key, addRecord({ type, section, location, sub_pc: subPc, ...data.item }));
       setMsg('Saved ' + data.item.partscode + '.', false);
     } catch (err) {
       console.error('Manual save failed:', err);
