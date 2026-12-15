@@ -50,16 +50,19 @@ if (!in_array($type, ['Initial', 'Final'], true)
 }
 
 // Sub PC no.: required (1 to 20) for Final, always empty for Initial.
+// Sub PC no.: optional (1 to 20) for Final; empty = N/A (stored as NULL). Always NULL for Initial.
 $subPc = null;
 
 if ($type === 'Final') {
     $raw = $body['sub_pc'] ?? null;
 
-    if (!is_numeric($raw) || (int) $raw != $raw || (int) $raw < 1 || (int) $raw > 20) {
-        fail(400, 'Sub PC no. is required (1 to 20)');
-    }
+    if ($raw !== null && $raw !== '') {
+        if (!is_numeric($raw) || (int) $raw != $raw || (int) $raw < 1 || (int) $raw > 20) {
+            fail(400, 'Sub PC no. must be 1 to 20');
+        }
 
-    $subPc = (int) $raw;
+        $subPc = (int) $raw;
+    }
 }
 
 // 1. Duplicate rule: same QR + section + location + type (+ sub PC for Final).

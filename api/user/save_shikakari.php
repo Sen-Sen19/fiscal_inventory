@@ -39,27 +39,42 @@ if ($productNo === '' || $rawScan === '')         bad('Missing scan data');
 if (!is_numeric($quantity) || $quantity < 0)      bad('Invalid quantity');
 if (!is_numeric($length) || $length < 0)          bad('Invalid length');
 
+// Sub PC no.: optional (1 to 20) for Final; empty = N/A (NULL). Always NULL for Initial.
+$subPc = null;
+if ($type === 'Final') {
+    $raw = $in['sub_pc'] ?? null;
+    if ($raw !== null && $raw !== '') {
+        if (!is_numeric($raw) || (int)$raw != $raw || (int)$raw < 1 || (int)$raw > 20) {
+            bad('Sub PC no. must be 1 to 20');
+        }
+        $subPc = (int)$raw;
+    }
+}
+
 $ip = $_SERVER['REMOTE_ADDR'] ?? '';
 
 // One statement: insert only if this exact scan isn't already saved for the
-// same type + section + location. Checking and inserting together means two
-// scans firing at once can't both get in.
+// same type + section + location + sub PC. Checking and inserting together means
+// two scans firing at once can't both get in.
+// CAST(? AS INT) stops SQL Server from guessing the type when sub_pc is NULL.
+// ISNULL(sub_pc, 0) so N/A rows compare equal to each other.
 $sql = "INSERT INTO [inventory_db].[dbo].[shikakari_tbl]
             ([section], [location], [product_no], [lot_no], [w_type], [w_size], [w_color],
              [length], [wip], [quantity], [l_terminal], [r_terminal],
-             [ip_address], [scan_date_time], [serno], [type], [raw_scan])
-        SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, GETDATE(), ?, ?, ?
+             [ip_address], [scan_date_time], [serno], [type], [raw_scan], [sub_pc])
+        SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, GETDATE(), ?, ?, ?, CAST(? AS INT)
         WHERE NOT EXISTS (
             SELECT 1 FROM [inventory_db].[dbo].[shikakari_tbl]
             WHERE [type] = ? AND [section] = ? AND [location] = ? AND [raw_scan] = ?
+              AND ISNULL([sub_pc], 0) = ?
         )";
 
 $params = [
     $section, $location, $productNo, $lotNo, $wType, $wSize, $wColor,
     $length + 0, $wip, $quantity + 0, $lTerminal, $rTerminal,
-    $ip, $serno, $type, $rawScan,
+    $ip, $serno, $type, $rawScan, $subPc,
     // duplicate check
-    $type, $section, $location, $rawScan
+    $type, $section, $location, $rawScan, $subPc ?? 0
 ];
 
 $stmt = sqlsrv_query($conn_sen, $sql, $params);

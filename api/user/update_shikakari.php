@@ -42,6 +42,18 @@ foreach (['type' => 'type', 'section' => 'section', 'location' => 'location',
     if ($v !== '') { $where[] = "[$col] = ?"; $params[] = $v; }
 }
 
+// Sub PC no.: NULL (N/A / Initial) matches as 0, same rule as save_shikakari.php.
+if (array_key_exists('sub_pc', $in)) {
+    $raw = $in['sub_pc'];
+    if ($raw !== null && $raw !== '' && (!is_numeric($raw) || (int)$raw < 1 || (int)$raw > 20)) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Sub PC no. must be 1 to 20']);
+        exit;
+    }
+    $where[]  = 'ISNULL([sub_pc], 0) = ?';
+    $params[] = ($raw === null || $raw === '') ? 0 : (int)$raw;
+}
+
 $sql = "UPDATE [inventory_db].[dbo].[shikakari_tbl]
         SET [quantity] = ?, [length] = ?
         WHERE " . implode(' AND ', $where);

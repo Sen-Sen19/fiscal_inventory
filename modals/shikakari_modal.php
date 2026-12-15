@@ -46,6 +46,10 @@
     display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; flex-shrink: 0;
   }
 
+  /* Final adds the Sub PC no. field */
+  .shk-modal-fields.has-subpc { grid-template-columns: 1fr 1fr 1fr 1fr; }
+  .shk-modal-fields [hidden] { display: none; }
+
   /* main.css makes .nexus-field flex: 1 1 100% on mobile; keep it from stretching here */
   .shk-modal .nexus-field { flex: none; }
   .shk-modal .nexus-search { flex: none; width: 100%; min-width: 0; }
@@ -67,7 +71,7 @@
 
   .shk-table-card { display: flex; flex-direction: column; flex: 1; min-height: 240px; }
   .shk-table-card .nexus-table-scroll { flex: 1; height: auto; min-height: 0; }
-  .shk-table-card .nexus-table { min-width: 1100px; }
+  .shk-table-card .nexus-table { min-width: 1200px; }
   .shk-table-card .shk-qty-input { width: 110px; height: 30px; }
   .shk-table-card tr.is-new { animation: shkRowFlash 1s ease-out; }
 
@@ -103,7 +107,8 @@
   @media (max-width: 700px) {
     .shk-modal-overlay { padding: 8px; }
     .shk-modal { height: 95vh; max-height: 95vh; }
-    .shk-modal-fields { grid-template-columns: 1fr; }
+    .shk-modal-fields,
+    .shk-modal-fields.has-subpc { grid-template-columns: 1fr; }
     .shk-modal-header, .shk-modal-body, .shk-modal-footer { padding-left: 16px; padding-right: 16px; }
   }
 </style>
@@ -129,8 +134,8 @@
     <!-- BODY -->
     <div class="shk-modal-body">
 
-      <!-- TYPE, SECTION AND LOCATION -->
-      <div class="shk-modal-fields">
+      <!-- TYPE, SECTION, LOCATION AND SUB PC (Final only) -->
+      <div class="shk-modal-fields" id="shkFields">
         <div class="nexus-field">
           <label for="shkType">Type</label>
           <select id="shkType" class="nexus-form-control">
@@ -151,6 +156,17 @@
           <label for="shkLocation">Location</label>
           <select id="shkLocation" class="nexus-form-control" disabled>
             <option value="">Choose Location...</option>
+          </select>
+        </div>
+
+        <!-- Final only: optional, 1 to 20, empty = N/A -->
+        <div class="nexus-field" id="shkSubPcField" hidden>
+          <label for="shkSubPc">Sub PC no.</label>
+          <select id="shkSubPc" class="nexus-form-control">
+            <option value="">N/A</option>
+            <?php for ($i = 1; $i <= 20; $i++): ?>
+              <option value="<?= $i ?>"><?= $i ?></option>
+            <?php endfor; ?>
           </select>
         </div>
       </div>
@@ -196,6 +212,7 @@
               <thead>
                 <tr>
                   <th>Product No</th>
+                  <th>Sub PC</th>
                   <th>Lot No.</th>
                   <th>W Type</th>
                   <th>W Size</th>
@@ -210,7 +227,7 @@
 
               <tbody id="shkBody">
                 <tr>
-                  <td colspan="10">
+                  <td colspan="11">
                     <div class="nexus-state">Choose a type, section and location, then scan.</div>
                   </td>
                 </tr>
@@ -242,9 +259,12 @@
   const closeBtn   = document.getElementById('closeShikakariModal');
   const cancelBtn  = document.getElementById('closeShikakariModalFooter');
 
+  const fieldsEl    = document.getElementById('shkFields');
   const typeSel     = document.getElementById('shkType');
   const sectionSel  = document.getElementById('shkSection');
   const locationSel = document.getElementById('shkLocation');
+  const subPcField  = document.getElementById('shkSubPcField');
+  const subPcSel    = document.getElementById('shkSubPc');
   const qrInput     = document.getElementById('shkQrScan');
   const scanMsg     = document.getElementById('shkScanMsg');
   const tableBody   = document.getElementById('shkBody');
@@ -253,7 +273,7 @@
 
   const { lineEndpoint, rowsEndpoint, saveEndpoint, manualEndpoint, updateEndpoint } = modal.dataset;
 
-  const COLS = 10;
+  const COLS = 11;
   let lineRows = [];
   let loadToken = 0;
 
@@ -263,6 +283,16 @@
 
   // row -> { item, qtyInput, saved }
   const rowState = new WeakMap();
+
+  const isFinal = () => typeSel.value === 'Final';
+
+  // Sub PC no. only exists for Final
+  function toggleSubPc() {
+    const show = isFinal();
+    subPcField.hidden = !show;
+    fieldsEl.classList.toggle('has-subpc', show);
+    if (!show) subPcSel.value = '';
+  }
 
   // ==================== OPEN / CLOSE ====================
   function openModal() {
@@ -322,9 +352,12 @@
     renderSections();
   }
 
-  typeSel.addEventListener('change', loadLineOptions);
+  typeSel.addEventListener('change', () => { toggleSubPc(); loadLineOptions(); });
   sectionSel.addEventListener('change', renderLocations);
-  locationSel.addEventListener('change', () => { loadRows(); qrInput.focus(); });
+  locationSel.addEventListener('change', () => { loadRows(); (isFinal() ? subPcSel : qrInput).focus(); });
+  subPcSel.addEventListener('change', () => qrInput.focus());
+
+  toggleSubPc();
 
   // ==================== TABLE HELPERS ====================
   function setScanMsg(text, isError) {
@@ -407,8 +440,13 @@
     rowState.set(tr, { item, qtyInput, saved: Number(item.quantity) });
     qtyInput.addEventListener('change', () => updateQuantity(tr));
 
+    // N/A for Final rows without a Sub PC, blank for Initial
+    const rowIsFinal = (item.type || typeSel.value) === 'Final';
+    const subPcText  = rowIsFinal ? (item.sub_pc ?? 'N/A') : '';
+
     tr.append(
       makeCell(badge(item.product_no)),
+      makeCell(subPcText),
       makeCell(item.lot_no),
       makeCell(item.w_type),
       makeCell(item.w_size),
@@ -509,6 +547,7 @@
           type: item.type,
           section: item.section,
           location: item.location,
+          sub_pc: item.sub_pc ?? null,   // identifies the row for Final (null = N/A)
           product_no: item.product_no,
           lot_no: item.lot_no,
           verified_qty: qty,
@@ -602,12 +641,16 @@
   async function handleScan(input) {
     const { value: type } = typeSel, { value: section } = sectionSel, { value: location } = locationSel;
 
+    // empty = N/A -> null; otherwise the chosen number
+    const subPc = (isFinal() && subPcSel.value !== '') ? Number(subPcSel.value) : null;
+
     if (!type || !section || !location) {
       setScanMsg('Choose a type, section and location before scanning.', true);
       return;
     }
 
-    const key = [type, section, location, input].join('|');
+    // same rule as the server: type + section + location + sub PC + scan
+    const key = [type, section, location, subPc ?? '', input].join('|');
     if (records.has(key)) {
       const existing = records.get(key);
       if (existing) flashRow(existing);
@@ -618,12 +661,14 @@
 
     try {
       const item = await resolveScan(input);
+      item.sub_pc = subPc;
+
       if (!item.product_no || !Number.isFinite(item.quantity) || !Number.isFinite(item.length)) {
         throw new Error('Scan data is incomplete. Nothing was saved.');
       }
 
       // same payload the old save_shikakari.php received
-      const { count, totalLength } = sumRows();
+      const { totalLength } = sumRows();
       const totalQuantity = Array.from(tableBody.rows)
         .reduce((s, tr) => s + (Number(rowState.get(tr)?.item.quantity) || 0), 0) + item.quantity;
 
@@ -632,6 +677,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           location, section, type,
+          sub_pc: subPc,
           productNo: item.product_no, lotNo: item.lot_no,
           wType: item.w_type, wSize: item.w_size, wColor: item.w_color,
           length: item.length, wip: item.wip, quantity: item.quantity,

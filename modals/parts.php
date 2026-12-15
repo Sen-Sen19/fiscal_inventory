@@ -248,15 +248,15 @@ $isFinal  = $lineType === 'Final';
         </div>
 
         <?php if ($isFinal): ?>
-        <div class="nexus-field">
-          <label for="modalSubPc">Sub PC no.</label>
-          <select id="modalSubPc" class="nexus-form-control" required>
-            <option value="">Choose Sub PC...</option>
-            <?php for ($i = 1; $i <= 20; $i++): ?>
-              <option value="<?= $i ?>"><?= $i ?></option>
-            <?php endfor; ?>
-          </select>
-        </div>
+     <div class="nexus-field">
+  <label for="modalSubPc">Sub PC no.</label>
+  <select id="modalSubPc" class="nexus-form-control">
+    <option value="">N/A</option>
+    <?php for ($i = 1; $i <= 20; $i++): ?>
+      <option value="<?= $i ?>"><?= $i ?></option>
+    <?php endfor; ?>
+  </select>
+</div>
         <?php endif; ?>
 
       </div>
@@ -529,7 +529,7 @@ modal.addEventListener('click', function (event) {
     lengthInput.addEventListener('change', () => updateRecord(tr));
 
     tr.append(makeCell(item.kanban_number));
-    if (isFinal) tr.append(makeCell(item.sub_pc)); // Sub PC: Final only
+if (isFinal) tr.append(makeCell(item.sub_pc ?? 'N/A'));
     tr.append(
       makeCell(item.partscode),
       makeCell(item.partsname),
@@ -601,20 +601,17 @@ modal.addEventListener('click', function (event) {
   }
 
  async function handleScan(qr) {
-  const section  = modalSection.value;
-  const location = modalLocation.value;
-  const subPc    = isFinal ? Number(modalSubPc.value) : null;
+const section  = modalSection.value;
+const location = modalLocation.value;
+// empty = N/A -> null; otherwise the chosen number
+const subPc    = (isFinal && modalSubPc.value !== '') ? Number(modalSubPc.value) : null;
 
-  if (!section || !location) {
-    setScanMsg('Choose a section and location before scanning.', true);
-    return;
-  }
+if (!section || !location) {
+  setScanMsg('Choose a section and location before scanning.', true);
+  return;
+}
 
-  if (isFinal && !(Number.isInteger(subPc) && subPc >= 1 && subPc <= 20)) {
-    setScanMsg('Choose a Sub PC no. (1 to 20) before scanning.', true);
-    modalSubPc.focus();
-    return;
-  }
+// (delete the old "if (isFinal && !(Number.isInteger(subPc)..." block)
 
   // same rule as the server: QR + section + location (+ sub PC for Final)
   const key = [section, location, subPc ?? '', qr].join('|');

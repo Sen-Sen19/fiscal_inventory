@@ -264,16 +264,17 @@
           </select>
         </div>
 
-        <!-- Final only: required, 1 to 20 -->
-        <div class="nexus-field" id="manualSubPcField" hidden>
-          <label for="manualSubPc">Sub PC no.</label>
-          <select id="manualSubPc" class="nexus-form-control" required>
-            <option value="">Choose Sub PC...</option>
-            <?php for ($i = 1; $i <= 20; $i++): ?>
-              <option value="<?= $i ?>"><?= $i ?></option>
-            <?php endfor; ?>
-          </select>
-        </div>
+       
+     <!-- Final only: optional, 1 to 20, empty = N/A -->
+<div class="nexus-field" id="manualSubPcField" hidden>
+  <label for="manualSubPc">Sub PC no.</label>
+  <select id="manualSubPc" class="nexus-form-control">
+    <option value="">N/A</option>
+    <?php for ($i = 1; $i <= 20; $i++): ?>
+      <option value="<?= $i ?>"><?= $i ?></option>
+    <?php endfor; ?>
+  </select>
+</div>
 
         <div class="nexus-field">
           <label for="manualPartCode">Parts code</label>
@@ -553,7 +554,7 @@
 
     tr.append(
       makeCell(item.kanban_number),
-      makeCell(item.sub_pc),       // Sub PC: Final only, blank for Initial
+makeCell(item.type === 'Final' ? (item.sub_pc ?? 'N/A') : ''),  // Sub PC: N/A for Final, blank for Initial
       makeCell(item.partscode),
       makeCell(item.partsname),
       lengthCell,                  // Length: editable, empty = None
@@ -625,25 +626,20 @@
   }
 
   // Expected response: { found: true, item: { id, partscode, partsname, kanban_number, quantity, kanban_qr, sub_pc } }
-  async function handleEntry(partscode) {
-    const type     = modalType.value;
-    const section  = modalSection.value;
-    const location = modalLocation.value;
-    const subPc    = isFinal() ? Number(modalSubPc.value) : null;
+ async function handleEntry(partscode) {
+  const type     = modalType.value;
+  const section  = modalSection.value;
+  const location = modalLocation.value;
+  // empty = N/A -> null; otherwise the chosen number
+  const subPc    = (isFinal() && modalSubPc.value !== '') ? Number(modalSubPc.value) : null;
 
-    if (!type || !section || !location) {
-      setMsg('Choose a type, section and location before adding.', true);
-      return;
-    }
+  if (!type || !section || !location) {
+    setMsg('Choose a type, section and location before adding.', true);
+    return;
+  }
 
-    if (isFinal() && !(Number.isInteger(subPc) && subPc >= 1 && subPc <= 20)) {
-      setMsg('Choose a Sub PC no. (1 to 20) before adding.', true);
-      modalSubPc.focus();
-      return;
-    }
-
-    // same rule as the server: type + section + location + sub pc + part code
-    const key = [type, section, location, subPc ?? '', partscode].join('|');
+  // same rule as the server: type + section + location + sub pc + part code
+  const key = [type, section, location, subPc ?? '', partscode].join('|');
 
     if (records.has(key)) {
       const existing = records.get(key);
