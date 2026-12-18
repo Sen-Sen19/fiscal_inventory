@@ -36,13 +36,7 @@ $loginUrl           = 'login.php';
     color: #fff;
     transition: filter .15s, box-shadow .15s;
   }
-  .btn.btn-categories:hover { filter: brightness(.92); color: #fff; }
-  .btn.btn-categories:focus-visible { outline: 2px solid var(--cat); outline-offset: 2px; }
-  .btn.btn-categories svg { stroke: #fff; }
-
-  @media (max-width: 700px) {
-    .company img { height: 40px; }
-  }
+ 
 
   /* ==================== LAYOUT ==================== */
   main { padding: 28px 40px 56px; }

@@ -62,6 +62,7 @@ if ($type === 'Final') {
 
         $subPc = (int) $raw;
     }
+    
 }
 
 // 1. Duplicate rule: same part code + section + location + type (+ sub PC for Final).
