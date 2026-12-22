@@ -10,6 +10,8 @@ $connectionOptions = [
 $conn_sen = sqlsrv_connect($serverName, $connectionOptions);
 
 if (!$conn_sen) {
-    die(print_r(sqlsrv_errors(), true));
+   error_log(print_r(sqlsrv_errors(), true));
+http_response_code(500);
+die('Database connection failed.');
 }
 ?>

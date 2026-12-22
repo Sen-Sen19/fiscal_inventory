@@ -453,7 +453,7 @@
 
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape' && modal.classList.contains('active')) {
-      closeModal();
+      closeBtn.click();
     }
   });
 
@@ -613,7 +613,7 @@ makeCell(item.type === 'Final' ? (item.sub_pc ?? 'N/A') : ''),  // Sub PC: N/A f
         length
       });
 
-      if (!res.ok) throw new Error(data.error || res.status);
+     if (!res.ok || data.ok !== true) throw new Error(data.error || res.status);
 
       saved.verified = verifiedQty;
       saved.length = length;

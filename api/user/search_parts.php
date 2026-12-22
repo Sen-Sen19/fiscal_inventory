@@ -71,7 +71,7 @@ $fetch = $limit + 1;
 
 $sql = "SELECT
             [id], [location], [partcode], [partname], [quantity], [kanban_number],
-            [section], [verified_qty], [length], [kanban_qr]
+            [section], [verified_qty], [length], [kanban_qr], [sub_pc]
         FROM [inventory_db].[dbo].[initial_final]
         WHERE " . implode(' AND ', $where) . "
         ORDER BY [scan_date_time] DESC, [id] DESC
@@ -96,7 +96,8 @@ while ($r = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
         'quantity'      => num($r['quantity']),
         'verified_qty'  => $r['verified_qty'] === null ? null : num($r['verified_qty']),
               'kanban_number' => trim((string) $r['kanban_number']),
-        'kanban_qr'     => trim((string) $r['kanban_qr']),
+             'kanban_qr'     => trim((string) $r['kanban_qr']),
+        'sub_pc'        => $r['sub_pc'] === null ? null : (int) $r['sub_pc'],
     ];
 }
 

@@ -81,4 +81,4 @@ if (sqlsrv_rows_affected($stmt) < 1) {
     fail(404, 'Record not found');
 }
 
-echo json_encode(['ok' => true]);W
+echo json_encode(['ok' => true]);

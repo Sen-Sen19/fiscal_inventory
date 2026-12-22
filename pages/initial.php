@@ -287,7 +287,7 @@ $footerSystem = 'Initial Inventory';
         })
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || res.status);
+     if (!res.ok || data.ok !== true) throw new Error(data.error || res.status);
 
       saved.verified = verified;
       saved.length = length;

@@ -46,6 +46,10 @@ function findEmployee($conn, $emp) {
 }
 
 $method = $_SERVER['REQUEST_METHOD'];
+if ($method !== 'GET' && stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) {
+    fail('Invalid request.', 415);
+}
+
 $in = json_decode(file_get_contents('php://input'), true) ?: [];
 $me = (string)($_SESSION['user'] ?? '');   // signed-in emp_no
 
@@ -120,7 +124,7 @@ if ($method === 'POST') {
     run($conn_sen,
         "INSERT INTO [inventory_db].[dbo].[account] (emp_no, username, [password], role)
          VALUES (?, ?, ?, ?)",
-        [$emp, $emp, password_hash($pass, PASSWORD_DEFAULT), $role]);
+[$emp, $emp, $pass, $role]);
 
     out(['ok' => true], 201);
 }
@@ -146,7 +150,7 @@ if ($method === 'PUT') {
             "UPDATE [inventory_db].[dbo].[account]
                 SET role = ?, [password] = ?
               WHERE id = ? AND role IN ('Admin', 'Super Admin')",
-            [$role, password_hash($pass, PASSWORD_DEFAULT), $id]);
+[$role, $pass, $id]);
     } else {
         run($conn_sen,
             "UPDATE [inventory_db].[dbo].[account]

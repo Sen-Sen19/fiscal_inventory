@@ -295,13 +295,14 @@ async function loadLineOptions() {
           type: r.type ?? filters.type,
           kanban_qr: r.kanban_qr,
           section: r.section,
-          location: r.location,
-          verified_qty: verified,
+        location: r.location,
+sub_pc: r.sub_pc,
+verified_qty: verified,
           length
         })
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || res.status);
+if (!res.ok || data.ok !== true) throw new Error(data.error || res.status);
 
       saved.verified = verified;
       saved.length = length;

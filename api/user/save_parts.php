@@ -148,7 +148,7 @@ if (!$rec) {
 
 // 4. Still not found: try Tube Making (MySQL).
 if (!$rec) {
-    require_once __DIR__ . '/../../conn_tubem.php'; // provides $conn_tm (PDO)
+require_once __DIR__ . '/../connection/conn_tubem.php';
 
     if (!isset($conn_tm)) {
         fail(500, 'Tube Making database unavailable');

@@ -588,7 +588,7 @@ if (isFinal) tr.append(makeCell(item.sub_pc ?? 'N/A'));
         length
       });
 
-      if (!res.ok) throw new Error(data.error || res.status);
+if (!res.ok || data.ok !== true) throw new Error(data.error || res.status);
 
       saved.verified = verifiedQty;
       saved.length = length;
