@@ -98,6 +98,19 @@ function grouped($conn, $table, $where, $params, $dim, $limit = 0) {
     return $res;
 }
 
+// Fetch aggregates for specific keys of $dim (used to backfill top rows missing from TOP 50)
+function groupedKeys($conn, $table, $where, $params, $dim, $keys) {
+    if (!$keys) return [];
+    $expr = "ISNULL(NULLIF(LTRIM(RTRIM($dim)), ''), '-')";
+    $placeholders = implode(', ', array_fill(0, count($keys), '?'));
+    $stmt = run($conn, "SELECT $expr AS k, " . aggSelect() . "
+                          FROM $table WHERE $where AND $expr IN ($placeholders)
+                         GROUP BY $expr", array_merge($params, array_values($keys)));
+    $res = [];
+    while ($r = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) $res[(string)$r['k']] = norm($r);
+    return $res;
+}
+
 // last 30 days of history, one aggregate per day (oldest first)
 function daily($conn, $table, $where, $params) {
     $stmt = run($conn, "SELECT TOP 30 CONVERT(varchar(10), CAST(scan_date_time AS date), 23) AS d, " . aggSelect() . "
@@ -209,7 +222,23 @@ foreach ($dims as [$dim, $key, $limit]) {
     usort($rows, function ($a, $b) {
         return max($b['cur']['q'], $b['prev']['q']) <=> max($a['cur']['q'], $a['prev']['q']);
     });
-$resp[$key] = $limit ? array_slice($rows, 0, 10) : $rows;
+    if ($limit) {
+        $rows = array_slice($rows, 0, 10);
+        $missCur  = [];
+        $missPrev = [];
+        foreach ($rows as $row) {
+            if (!isset($c[$row['k']])) $missCur[] = $row['k'];
+            if ($hasHist && !isset($p[$row['k']])) $missPrev[] = $row['k'];
+        }
+        $fillCur  = $missCur  ? groupedKeys($conn_sen, $cur,  $where,     $params,    $dim, $missCur)  : [];
+        $fillPrev = $missPrev ? groupedKeys($conn_sen, $hist, $histWhere, $histParam, $dim, $missPrev) : [];
+        foreach ($rows as &$row) {
+            if (isset($fillCur[$row['k']]))  $row['cur']  = $fillCur[$row['k']];
+            if (isset($fillPrev[$row['k']])) $row['prev'] = $fillPrev[$row['k']];
+        }
+        unset($row);
+    }
+    $resp[$key] = $rows;
 }
 
 out($resp);

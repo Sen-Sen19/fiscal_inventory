@@ -45,8 +45,16 @@ $params = [];
 if ($type !== '')      { $where[] = '[type] = ?';          $params[] = $type; }
 if ($section !== '')   { $where[] = '[section] = ?';       $params[] = $section; }
 if ($location !== '')  { $where[] = '[location] = ?';      $params[] = $location; }
-if ($productNo !== '') { $where[] = '[product_no] LIKE ?'; $params[] = '%' . $productNo . '%'; }
-if ($lotNo !== '')     { $where[] = '[lot_no] LIKE ?';     $params[] = '%' . $lotNo . '%'; }
+if ($productNo !== '') {
+    $escaped   = preg_replace('/([\\\\%_\[])/', '\\\\$1', $productNo);
+    $where[]   = "[product_no] LIKE ? ESCAPE '\\'";
+    $params[]  = '%' . $escaped . '%';
+}
+if ($lotNo !== '') {
+    $escaped   = preg_replace('/([\\\\%_\[])/', '\\\\$1', $lotNo);
+    $where[]   = "[lot_no] LIKE ? ESCAPE '\\'";
+    $params[]  = '%' . $escaped . '%';
+}
 
 $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 

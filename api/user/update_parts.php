@@ -27,7 +27,10 @@ $type     = $body['type'] ?? null;          // optional extra safety
 $verified = $body['verified_qty'] ?? null;
 $length   = $body['length'] ?? null;        // null = None
 $hasSubPc = array_key_exists('sub_pc', $body);
-$subPc    = $body['sub_pc'] ?? null;        // null = Initial / no sub pc
+$subPc    = $body['sub_pc'] ?? null;        // null / '' = Initial / no sub pc
+if ($subPc === '') {
+    $subPc = null;
+}
 
 if ($qr === '' || strlen($qr) > 255 || $section === '' || $location === '') {
     fail(400, 'Invalid request');
@@ -45,7 +48,7 @@ if ($length !== null && (!is_numeric($length) || $length < 0)) {
     fail(400, 'Length must be a number, 0 or more');
 }
 
-if ($subPc !== null && (!is_numeric($subPc) || (int) $subPc < 1 || (int) $subPc > 20)) {
+if ($subPc !== null && (!is_numeric($subPc) || (int) $subPc != $subPc || (int) $subPc < 1 || (int) $subPc > 20)) {
     fail(400, 'Sub PC no. must be 1 to 20');
 }
 

@@ -311,6 +311,7 @@ $footerSystem = 'Shikakari';
           section: r.section,
           location: r.location,
           type: r.type,
+          sub_pc: r.sub_pc ?? null,
           verified_qty: verified,
           length
         })
@@ -501,16 +502,14 @@ $footerSystem = 'Shikakari';
     }
   });
 
-  // Refresh after the modal closes so new records appear at the top.
+  // Refresh after the modal closes (button or Escape) so new records appear at the top.
   // Only if a search was already done, so the empty page stays empty.
-  // (Safe while the modal doesn't exist yet: missing buttons are skipped.)
-  ['closeShikakariModal', 'closeShikakariModalFooter'].forEach(id => {
-    const btn = document.getElementById(id);
-    if (!btn) return;
-    btn.addEventListener('click', function () {
+  const shkModal = document.getElementById('shkModal');
+  if (shkModal) {
+    shkModal.addEventListener('modal:close', function () {
       if (filters) search();
     });
-  });
+  }
 })();
 </script>
 
@@ -576,12 +575,9 @@ $footerSystem = 'Shikakari';
   locationFilter.addEventListener('change', loadProgress);
   document.getElementById('searchForm').addEventListener('submit', loadProgress);
 
-  // New records come from the modal, so refresh when it closes
-  // (missing buttons are skipped while the modal doesn't have them)
-  ['closeShikakariModal', 'closeShikakariModalFooter'].forEach(id => {
-    const btn = document.getElementById(id);
-    if (btn) btn.addEventListener('click', loadProgress);
-  });
+  // New records come from the modal, so refresh when it closes (button or Escape)
+  const shkModalEl = document.getElementById('shkModal');
+  if (shkModalEl) shkModalEl.addEventListener('modal:close', loadProgress);
 
   // ...and keep it live while the page is open and visible (every 20 s)
   setInterval(function () { if (!document.hidden) loadProgress(); }, 20000);

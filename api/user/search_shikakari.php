@@ -19,8 +19,16 @@ $params = [];
 if ($type !== '')      { $where[] = '[type] = ?';          $params[] = $type; }
 if ($section !== '')   { $where[] = '[section] = ?';       $params[] = $section; }
 if ($location !== '')  { $where[] = '[location] = ?';      $params[] = $location; }
-if ($productNo !== '') { $where[] = '[product_no] LIKE ?'; $params[] = '%' . $productNo . '%'; }
-if ($lotNo !== '')     { $where[] = '[lot_no] LIKE ?';     $params[] = '%' . $lotNo . '%'; }
+if ($productNo !== '') {
+    $escaped   = preg_replace('/([\\\\%_\[])/', '\\\\$1', $productNo);
+    $where[]   = "[product_no] LIKE ? ESCAPE '\\'";
+    $params[]  = '%' . $escaped . '%';
+}
+if ($lotNo !== '') {
+    $escaped   = preg_replace('/([\\\\%_\[])/', '\\\\$1', $lotNo);
+    $where[]   = "[lot_no] LIKE ? ESCAPE '\\'";
+    $params[]  = '%' . $escaped . '%';
+}
 
 $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 
@@ -41,7 +49,7 @@ $total = (int)sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)['total'];
 $limit = PAGE_SIZE;
 $sql = "SELECT [serno], [type], [section], [location], [product_no], [lot_no],
                [w_type], [w_size], [w_color], [length], [wip], [quantity],
-               [l_terminal], [r_terminal]
+               [l_terminal], [r_terminal], [sub_pc], [raw_scan]
         FROM [inventory_db].[dbo].[shikakari_tbl]
         $whereSql
         ORDER BY [scan_date_time] DESC, [serno] DESC
@@ -69,6 +77,8 @@ while ($r = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
         'quantity'   => $num($r['quantity']),
         'l_terminal' => $r['l_terminal'],
         'r_terminal' => $r['r_terminal'],
+        'sub_pc'     => $r['sub_pc'] === null ? null : (int)$r['sub_pc'],
+        'raw_scan'   => $r['raw_scan'] ?? '',
     ];
 }
 

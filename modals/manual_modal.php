@@ -434,7 +434,9 @@
   }
 
   function closeModal() {
+    if (!modal.classList.contains('active')) return;
     modal.classList.remove('active');
+    modal.dispatchEvent(new CustomEvent('modal:close'));
   }
 
   function bounceModal() {

@@ -1,6 +1,4 @@
 <?php
-$navBase      = '../../../';
-
 $pageTitle = 'Dashboard';
 
 $companyName        = 'Furukawa Automotive Systems Lima Philippines, Inc.';
@@ -15,7 +13,7 @@ $loginUrl           = 'login.php';
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dashboard | <?= htmlspecialchars($companyName) ?></title>
-<link rel="icon" href="/dist/img/acc_inventory.png" type="image/png">
+<link rel="icon" href="dist/img/acc_inventory.png" type="image/png">
 <link rel="stylesheet" href="reusable/css/main.css">
 <style>
   /* ==================== HEADER ==================== */

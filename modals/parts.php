@@ -407,7 +407,9 @@ function openModal() {
   setTimeout(() => qrInput.focus(), 100);
 }
   function closeModal() {
+    if (!modal.classList.contains('active')) return;
     modal.classList.remove('active');
+    modal.dispatchEvent(new CustomEvent('modal:close'));
   }
   function bounceModal() {
   modal.querySelector('.parts-modal').classList.remove('bounce');

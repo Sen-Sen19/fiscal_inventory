@@ -470,12 +470,10 @@ $footerSystem = 'Initial Inventory';
       btnExport.disabled = false;
     }
   });
-  // Refresh after the modal closes so new scans appear at the top.
+  // Refresh after the modal closes (button or Escape) so new scans appear at the top.
   // Only if a search was already done, so the empty page stays empty.
-  ['closePartsModal', 'closePartsModalFooter'].forEach(id => {
-    document.getElementById(id).addEventListener('click', function () {
-      if (filters) search();
-    });
+  document.getElementById('partsModal').addEventListener('modal:close', function () {
+    if (filters) search();
   });
 })();
 </script>
@@ -539,10 +537,8 @@ $footerSystem = 'Initial Inventory';
   locationFilter.addEventListener('change', loadProgress);
   document.getElementById('searchForm').addEventListener('submit', loadProgress);
 
-  // New scans happen in the modal, so refresh when it closes...
-  ['closePartsModal', 'closePartsModalFooter'].forEach(id => {
-    document.getElementById(id).addEventListener('click', loadProgress);
-  });
+  // New scans happen in the modal, so refresh when it closes (button or Escape)...
+  document.getElementById('partsModal').addEventListener('modal:close', loadProgress);
 
   // ...and keep it live while the page is open and visible (every 20 s)
   setInterval(function () { if (!document.hidden) loadProgress(); }, 20000);

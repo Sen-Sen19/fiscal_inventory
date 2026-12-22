@@ -8,7 +8,7 @@ const DB = '[inventory_db].[dbo]';
 // The two tables compared. Change HISTORY_TABLE here if Shikakari
 // should be measured against a different table.
 const CURRENT_TABLE = 'shikakari_tbl';
-const HISTORY_TABLE = 'history';
+const HISTORY_TABLE = 'shikakari_history';
 
 function fail(int $code, string $message): void
 {

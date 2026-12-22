@@ -492,13 +492,11 @@ async function search() {
       btnExport.disabled = false;
     }
   });
-  // Refresh after the modal closes so new records appear at the top.
+  // Refresh after the modal closes (button or Escape) so new records appear at the top.
   // Only if a search was already done, so the empty page stays empty.
-['closeManualModal', 'closeManualModalFooter'].forEach(id => {
-  document.getElementById(id).addEventListener('click', function () {
+  document.getElementById('manualModal').addEventListener('modal:close', function () {
     if (filters && typeFilter.value) search();
   });
-});
 })();
 </script>
 

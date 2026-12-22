@@ -299,7 +299,11 @@
     modal.classList.add('active');
     setTimeout(() => (typeSel.value ? qrInput : typeSel).focus(), 100);
   }
-  function closeModal() { modal.classList.remove('active'); }
+  function closeModal() {
+    if (!modal.classList.contains('active')) return;
+    modal.classList.remove('active');
+    modal.dispatchEvent(new CustomEvent('modal:close'));
+  }
   function bounceModal() {
     dialog.classList.remove('bounce');
     void dialog.offsetWidth; // restart the animation
@@ -513,7 +517,14 @@
 
     tableBody.innerHTML = '';
     const frag = document.createDocumentFragment();
-    all.forEach(item => frag.appendChild(buildRow(item)));
+    all.forEach(item => {
+      const tr = buildRow(item);
+      if (item.raw_scan) {
+        const key = [item.type, item.section, item.location, item.sub_pc ?? '', item.raw_scan].join('|');
+        records.set(key, tr);
+      }
+      frag.appendChild(tr);
+    });
     tableBody.appendChild(frag);
     updateSummary();
   }
