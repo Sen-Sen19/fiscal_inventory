@@ -500,13 +500,22 @@ $footerSystem = 'Initial Inventory';
     return l ? s + ' · ' + l : s + ' · all locations';
   }
 
-  function paint(scope, d) {
-    const pct = d.history > 0 ? Math.round((d.current / d.history) * 100) : null;
-    scopeEl.textContent = scope;
-    pctEl.textContent   = pct === null ? '—' : pct + '%';
-    progEl.classList.toggle('is-done', pct !== null && pct >= 100);
+  function fmtPct(current, history) {
+    if (!(history > 0)) return '—';
+    const p = (current / history) * 100;
+    if (current > 0 && p < 0.01) return '<0.01%';
+    if (p >= 10) return Math.round(p) + '%';
+    if (p >= 1)  return p.toFixed(1) + '%';
+    return p.toFixed(2) + '%';
   }
 
+  function paint(scope, d) {
+    const done = d.history > 0 && d.current >= d.history;
+    scopeEl.textContent = scope;
+    pctEl.textContent   = fmtPct(d.current, d.history);
+    pctEl.title         = Number(d.current).toLocaleString() + ' / ' + Number(d.history).toLocaleString();
+    progEl.classList.toggle('is-done', done);
+  }
   async function loadProgress() {
     const my = ++seq;
     const scope = scopeText();

@@ -49,7 +49,6 @@ if (!in_array($type, ['Initial', 'Final'], true)
     fail(400, 'Invalid request');
 }
 
-// Sub PC no.: required (1 to 20) for Final, always empty for Initial.
 // Sub PC no.: optional (1 to 20) for Final; empty = N/A (stored as NULL). Always NULL for Initial.
 $subPc = null;
 
@@ -95,33 +94,85 @@ if ($m = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC)) {
     $lineNo = trim((string) ($m['line_number'] ?? ''));
 
     $rec = [
-        'id'            => (int) $m['id'],
-        'kanban_qr'     => $m['kanban_qrcode'], // stored as in the master list
-        'kanban_number' => trim((string) $m['kanban_number']),
-        'kanban_type'   => 'MM',
-        'kanban_line_no'=> $lineNo !== '' ? $lineNo : 'Unknown',
-        'partcode'      => trim((string) $m['partscode']),
-        'partname'      => trim((string) $m['partsname']),
-        'quantity'      => num($m['quantity']),
+        'id'             => (int) $m['id'],
+        'kanban_qr'      => $m['kanban_qrcode'], // stored as in the master list
+        'kanban_number'  => trim((string) $m['kanban_number']),
+        'kanban_type'    => 'MM',
+        'kanban_line_no' => $lineNo !== '' ? $lineNo : 'Unknown',
+        'partcode'       => trim((string) $m['partscode']),
+        'partname'       => trim((string) $m['partsname']),
+        'quantity'       => num($m['quantity']),
     ];
-} else {
-    // 3. Not an MM kanban: fall back to the Tube Making master list.
+}
+
+// 3. Not an MM kanban: try Tube Cutting (MySQL).
+if (!$rec) {
+    require_once __DIR__ . '/../connection/conn_tube.php'; // provides $conn_tckanban (PDO)
+
+    if (!isset($conn_tckanban)) {
+        fail(500, 'Tube Cutting database unavailable');
+    }
+
+    try {
+        $tc = $conn_tckanban->prepare('SELECT * FROM tc_kanban_masterlist WHERE kanban = ? LIMIT 1');
+        $tc->execute([$qr]);
+        $data = $tc->fetch(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        error_log($e->getMessage());
+        fail(500, 'Tube Cutting lookup failed');
+    }
+
+    if ($data) {
+        $partcode = $data['partscode'] ?? $data['parts_code'] ?? $data['partcode'] ?? null;
+        $partname = $data['partsname'] ?? $data['parts_name'] ?? $data['partname'] ?? null;
+        $quantity = $data['quantity'] ?? $data['packing_quantity'] ?? null;
+        $lineNo   = trim((string) ($data['line_number'] ?? $data['line_no'] ?? ''));
+
+        if (!isset($data['id']) || $partcode === null || $quantity === null) {
+            error_log('Tube Cutting columns missing: ' . implode(', ', array_keys($data)));
+            fail(500, 'Tube Cutting record is incomplete');
+        }
+
+        $rec = [
+            'id'             => (int) $data['id'],
+            'kanban_qr'      => $qr,
+            'kanban_number'  => trim((string) ($data['kanban_number'] ?? $data['kanban_no'] ?? '0')),
+            'kanban_type'    => 'TUBE CUTTING',
+            'kanban_line_no' => $lineNo !== '' ? $lineNo : 'Not Available',
+            'partcode'       => trim((string) $partcode),
+            'partname'       => trim((string) $partname),
+            'quantity'       => num($quantity),
+        ];
+    }
+}
+
+// 4. Still not found: try Tube Making (MySQL).
+if (!$rec) {
     require_once __DIR__ . '/../../conn_tubem.php'; // provides $conn_tm (PDO)
 
-    $tm = $conn_tm->prepare('SELECT * FROM kanban_masterlist WHERE qr_code = ?');
-    $tm->execute([$qr]);
-    $data = $tm->fetch(PDO::FETCH_ASSOC);
+    if (!isset($conn_tm)) {
+        fail(500, 'Tube Making database unavailable');
+    }
+
+    try {
+        $tm = $conn_tm->prepare('SELECT * FROM kanban_masterlist WHERE qr_code = ? LIMIT 1');
+        $tm->execute([$qr]);
+        $data = $tm->fetch(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        error_log($e->getMessage());
+        fail(500, 'Tube Making lookup failed');
+    }
 
     if ($data) {
         $rec = [
-            'id'            => (int) $data['id'],
-            'kanban_qr'     => $qr,
-            'kanban_number' => '0',
-            'kanban_type'   => 'TUBE MAKING',
-            'kanban_line_no'=> 'Not Available',
-            'partcode'      => trim((string) $data['partcode']),
-            'partname'      => trim((string) $data['partname']),
-            'quantity'      => num($data['packing_quantity']),
+            'id'             => (int) $data['id'],
+            'kanban_qr'      => $qr,
+            'kanban_number'  => '0',
+            'kanban_type'    => 'TUBE MAKING',
+            'kanban_line_no' => 'Not Available',
+            'partcode'       => trim((string) $data['partcode']),
+            'partname'       => trim((string) $data['partname']),
+            'quantity'       => num($data['packing_quantity']),
         ];
     }
 }
@@ -131,7 +182,7 @@ if (!$rec) {
     exit;
 }
 
-// 4. Save the scan right away. Verified count starts at the physical count, length starts empty (None).
+// 5. Save the scan right away. Verified count starts at the physical count, length starts empty (None).
 //    scan_date_time uses the database clock.
 run($conn_sen,
     "INSERT INTO [inventory_db].[dbo].[initial_final]

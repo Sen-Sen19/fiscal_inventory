@@ -85,6 +85,11 @@ $footerSystem = 'Final Inventory';
     <span class="nexus-toolbar-count" id="inspCount"></span>
   </form>
 
+  <div class="prog" id="prog">
+    <span class="prog-label">Progress</span>
+    <span id="progScope">All sections</span>
+    <span class="insp-badge prog-pct" id="progPct">—</span>
+  </div>
   <p class="insp-msg" id="inspMsg" role="status" aria-live="polite"></p>
 
   <div class="nexus-card">
@@ -474,6 +479,77 @@ $footerSystem = 'Final Inventory';
 })();
 </script>
 
+<!-- ==================== PROGRESS (initial_final vs history) ==================== -->
+<script>
+(function () {
+  const sectionFilter  = document.getElementById('sectionFilter');
+  const locationFilter = document.getElementById('locationFilter');
+  const progEl  = document.getElementById('prog');
+  const scopeEl = document.getElementById('progScope');
+  const pctEl   = document.getElementById('progPct');
+
+  const { type } = document.getElementById('partsModal').dataset;
+  const progEndpoint = '<?= htmlspecialchars($navBase) ?>api/user/line_progress.php';
+
+  let seq = 0;   // ignore answers that arrive out of order
+
+  function scopeText() {
+    const s = sectionFilter.value, l = locationFilter.value;
+    if (!s) return 'All sections';
+    return l ? s + ' · ' + l : s + ' · all locations';
+  }
+
+  function fmtPct(current, history) {
+    if (!(history > 0)) return '—';
+    const p = (current / history) * 100;
+    if (current > 0 && p < 0.01) return '<0.01%';
+    if (p >= 10) return Math.round(p) + '%';
+    if (p >= 1)  return p.toFixed(1) + '%';
+    return p.toFixed(2) + '%';
+  }
+
+  function paint(scope, d) {
+    const done = d.history > 0 && d.current >= d.history;
+    scopeEl.textContent = scope;
+    pctEl.textContent   = fmtPct(d.current, d.history);
+    pctEl.title         = Number(d.current).toLocaleString() + ' / ' + Number(d.history).toLocaleString();
+    progEl.classList.toggle('is-done', done);
+  }
+
+  async function loadProgress() {
+    const my = ++seq;
+    const scope = scopeText();
+    const params = new URLSearchParams({
+      type,
+      section:  sectionFilter.value,
+      location: locationFilter.value
+    });
+
+    try {
+      const res = await fetch(`${progEndpoint}?${params}`);
+      if (!res.ok) throw new Error(res.status);
+      const d = await res.json();
+      if (my === seq) paint(scope, d);
+    } catch (err) {
+      console.error('Progress failed:', err);   // keep showing the last value
+    }
+  }
+
+  sectionFilter.addEventListener('change', loadProgress);
+  locationFilter.addEventListener('change', loadProgress);
+  document.getElementById('searchForm').addEventListener('submit', loadProgress);
+
+  // New scans happen in the modal, so refresh when it closes...
+  ['closePartsModal', 'closePartsModalFooter'].forEach(id => {
+    document.getElementById(id).addEventListener('click', loadProgress);
+  });
+
+  // ...and keep it live while the page is open and visible (every 20 s)
+  setInterval(function () { if (!document.hidden) loadProgress(); }, 20000);
+
+  loadProgress();
+})();
+</script>
 <?php include __DIR__ . '/../reusable/footer.php'; ?>
 </body>
 </html>

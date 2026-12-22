@@ -92,9 +92,21 @@ $footerSystem = 'Shikakari';
       Add
     </button>
 
+    <button type="button" class="btn nexus-btn-primary nexus-btn-wide" id="btnExport">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>
+      </svg>
+      Export
+    </button>
+
     <span class="nexus-toolbar-count" id="inspCount"></span>
   </form>
 
+  <div class="prog" id="prog">
+    <span class="prog-label">Progress</span>
+    <span id="progScope">All sections</span>
+    <span class="insp-badge prog-pct" id="progPct">—</span>
+  </div>
   <p class="insp-msg" id="inspMsg" role="status" aria-live="polite"></p>
 
   <div class="nexus-card">
@@ -205,6 +217,7 @@ $footerSystem = 'Shikakari';
   const COLS = 9;
   const searchEndpoint = '<?= htmlspecialchars($navBase) ?>api/user/search_shikakari.php';
   const updateEndpoint = '<?= htmlspecialchars($navBase) ?>api/user/update_shikakari.php';
+  const exportEndpoint = '<?= htmlspecialchars($navBase) ?>api/user/export_shikakari.php';
 
   let filters = null;   // filters used by the last Search click
   let loaded = 0;       // rows currently in the table
@@ -452,6 +465,42 @@ $footerSystem = 'Shikakari';
     search();
   });
 
+  // ---------- export to CSV ----------
+  // Uses the filters from the last Search click, so the file matches the table.
+  const btnExport = document.getElementById('btnExport');
+
+  btnExport.addEventListener('click', async function () {
+    if (!filters) {
+      setMsg('Press Search first, then Export.', true);
+      return;
+    }
+
+    btnExport.disabled = true;
+    setMsg('Preparing CSV...');
+
+    try {
+      const res = await fetch(`${exportEndpoint}?${new URLSearchParams(filters)}`);
+      if (!res.ok) throw new Error(res.status);
+
+      const blob = await res.blob();
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'shikakari_' + (filters.type ? filters.type.toLowerCase() + '_' : '') + stamp + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+
+      setMsg('CSV downloaded.', false);
+    } catch (err) {
+      console.error('Export failed:', err);
+      setMsg('Export failed. Please try again.', true);
+    } finally {
+      btnExport.disabled = false;
+    }
+  });
+
   // Refresh after the modal closes so new records appear at the top.
   // Only if a search was already done, so the empty page stays empty.
   // (Safe while the modal doesn't exist yet: missing buttons are skipped.)
@@ -465,6 +514,81 @@ $footerSystem = 'Shikakari';
 })();
 </script>
 
+<!-- ==================== PROGRESS (shikakari_tbl vs history) ==================== -->
+<script>
+(function () {
+  const typeFilter     = document.getElementById('typeFilter');
+  const sectionFilter  = document.getElementById('sectionFilter');
+  const locationFilter = document.getElementById('locationFilter');
+  const progEl  = document.getElementById('prog');
+  const scopeEl = document.getElementById('progScope');
+  const pctEl   = document.getElementById('progPct');
+
+  const progEndpoint = '<?= htmlspecialchars($navBase) ?>api/user/shikakari_progress.php';
+
+  let seq = 0;   // ignore answers that arrive out of order
+
+  function scopeText() {
+    const t = typeFilter.value, s = sectionFilter.value, l = locationFilter.value;
+    const head = t || 'All types';
+    if (!s) return head + ' · All sections';
+    return head + ' · ' + s + (l ? ' · ' + l : ' · all locations');
+  }
+
+  function fmtPct(current, history) {
+    if (!(history > 0)) return '—';
+    const p = (current / history) * 100;
+    if (current > 0 && p < 0.01) return '<0.01%';
+    if (p >= 10) return Math.round(p) + '%';
+    if (p >= 1)  return p.toFixed(1) + '%';
+    return p.toFixed(2) + '%';
+  }
+
+  function paint(scope, d) {
+    const done = d.history > 0 && d.current >= d.history;
+    scopeEl.textContent = scope;
+    pctEl.textContent   = fmtPct(d.current, d.history);
+    pctEl.title         = Number(d.current).toLocaleString() + ' / ' + Number(d.history).toLocaleString();
+    progEl.classList.toggle('is-done', done);
+  }
+
+  async function loadProgress() {
+    const my = ++seq;
+    const scope = scopeText();
+    const params = new URLSearchParams({
+      type:     typeFilter.value,
+      section:  sectionFilter.value,
+      location: locationFilter.value
+    });
+
+    try {
+      const res = await fetch(`${progEndpoint}?${params}`);
+      if (!res.ok) throw new Error(res.status);
+      const d = await res.json();
+      if (my === seq) paint(scope, d);
+    } catch (err) {
+      console.error('Progress failed:', err);   // keep showing the last value
+    }
+  }
+
+  typeFilter.addEventListener('change', loadProgress);
+  sectionFilter.addEventListener('change', loadProgress);
+  locationFilter.addEventListener('change', loadProgress);
+  document.getElementById('searchForm').addEventListener('submit', loadProgress);
+
+  // New records come from the modal, so refresh when it closes
+  // (missing buttons are skipped while the modal doesn't have them)
+  ['closeShikakariModal', 'closeShikakariModalFooter'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) btn.addEventListener('click', loadProgress);
+  });
+
+  // ...and keep it live while the page is open and visible (every 20 s)
+  setInterval(function () { if (!document.hidden) loadProgress(); }, 20000);
+
+  loadProgress();
+})();
+</script>
 <?php include __DIR__ . '/../reusable/footer.php'; ?>
 </body>
 </html>

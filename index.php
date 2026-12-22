@@ -9,7 +9,7 @@ $appTitle    = 'Inventory System';
 $companyName = 'Furukawa Automotive Systems Lima Philippines, Inc.';
 $systemLogo  = 'dist/img/acc_inventory.png';
 $companyLogo = 'dist/img/FAS.png';
-$workInstructionUrl = 'work_instruction.php';
+$workInstructionUrl = 'Inventory-System_WI.pdf';
 $dashboardUrl = 'dashboard.php';
 $loginUrl    = 'login.php';
 
@@ -250,7 +250,7 @@ h1 { font-family: 'TitleFont', 'Poppins', 'Segoe UI', sans-serif; font-size: 2.4
     </div>
 
   <div class="actions">
-  <a class="btn btn-work" href="<?= htmlspecialchars($workInstructionUrl) ?>">
+<a class="btn btn-work" href="<?= htmlspecialchars($workInstructionUrl) ?>" target="_blank" rel="noopener">
     <svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>
     Work Instruction
   </a>
